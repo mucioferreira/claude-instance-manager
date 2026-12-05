@@ -5,7 +5,13 @@ const fs = require('fs');
 const { listInstances, getRunningInstances } = require('./instances');
 const { readUsageHistory } = require('./usage');
 
+// Keep existing launcher data and sessions when changing the displayed name.
 app.setName('claude-desktop-manager');
+const userData = app.getPath('userData');
+const sessionData = app.getPath('sessionData');
+app.setName('Claude Instance Manager');
+app.setPath('userData', userData);
+app.setPath('sessionData', sessionData);
 
 
 function getClaudePath() {

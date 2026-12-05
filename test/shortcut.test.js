@@ -16,7 +16,7 @@ function runShortcut({ platform = 'win32', electronExists = true, failure, actio
       calls.push(args);
       if (failure) throw failure;
       if (execute) return execute(...args);
-      return 'Created shortcut: Desktop\\Claude Desktop Manager.lnk\n';
+      return 'Created shortcut: Desktop\\Claude Instance Manager.lnk\n';
     }
   };
   const sandbox = {
@@ -36,9 +36,9 @@ test('creates a shortcut pointing to Electron and the launcher', () => {
   const [command, args, options] = result.calls[0];
   assert.equal(command, 'powershell.exe');
   assert.deepEqual(Array.from(args.slice(0, 3)), ['-NoProfile', '-NonInteractive', '-Command']);
-  assert.equal(options.env.CLAUDE_MANAGER_ELECTRON, result.electron);
-  assert.equal(options.env.CLAUDE_MANAGER_MAIN, path.join(result.directory, 'main.js'));
-  assert.equal(options.env.CLAUDE_MANAGER_DIRECTORY, result.directory);
+  assert.equal(options.env.CLAUDE_INSTANCE_MANAGER_ELECTRON, result.electron);
+  assert.equal(options.env.CLAUDE_INSTANCE_MANAGER_MAIN, path.join(result.directory, 'main.js'));
+  assert.equal(options.env.CLAUDE_INSTANCE_MANAGER_DIRECTORY, result.directory);
   assert.match(result.logs[0], /Created shortcut/);
 });
 
@@ -60,12 +60,13 @@ test('reports shortcut creation failures', () => {
 test('removal does not require the Electron executable to exist', () => {
   const result = runShortcut({ action: 'remove-shortcut', electronExists: false });
   assert.equal(result.process.exitCode, 0);
-  assert.equal(result.calls[0][2].env.CLAUDE_MANAGER_SHORTCUT_ACTION, 'remove');
+  assert.equal(result.calls[0][2].env.CLAUDE_INSTANCE_MANAGER_SHORTCUT_ACTION, 'remove');
 });
 
 test('creates and removes only its own shortcut', { skip: process.platform !== 'win32' }, () => {
   const desktop = fs.mkdtempSync(path.join(os.tmpdir(), 'claude shortcut test-'));
-  const shortcut = path.join(desktop, 'Claude Desktop Manager.lnk');
+  const shortcut = path.join(desktop, 'Claude Instance Manager.lnk');
+  const legacy = path.join(desktop, 'Claude Desktop Manager.lnk');
   const execute = (command, args, options) => {
     const script = args[3].replace("[Environment]::GetFolderPath('Desktop')", '$env:TEST_DESKTOP');
     assert.notEqual(script, args[3]);
@@ -83,12 +84,25 @@ test('creates and removes only its own shortcut', { skip: process.platform !== '
     result = runShortcut({ execute });
     assert.match(result.logs[0], /already exists/);
 
+    fs.renameSync(shortcut, legacy);
+    result = runShortcut({ execute });
+    assert.match(result.logs[0], /Updated shortcut/);
+    assert.ok(fs.existsSync(shortcut));
+    assert.equal(fs.existsSync(legacy), false);
+
     result = runShortcut({ execute, action: 'remove-shortcut' });
     assert.equal(result.process.exitCode, 0);
     assert.match(result.logs[0], /Removed shortcut/);
     assert.equal(fs.existsSync(shortcut), false);
     result = runShortcut({ execute, action: 'remove-shortcut' });
     assert.match(result.logs[0], /not found/);
+
+    result = runShortcut({ execute });
+    assert.equal(result.process.exitCode, 0);
+    fs.renameSync(shortcut, legacy);
+    result = runShortcut({ execute, action: 'remove-shortcut' });
+    assert.equal(result.process.exitCode, 0);
+    assert.equal(fs.existsSync(legacy), false);
 
     result = runShortcut({ execute, electron: 'C:\\Other\\electron.exe' });
     assert.equal(result.process.exitCode, 0);
@@ -97,6 +111,16 @@ test('creates and removes only its own shortcut', { skip: process.platform !== '
     assert.equal(result.process.exitCode, 1);
     assert.match(result.errors[0], /different shortcut/);
     assert.deepEqual(fs.readFileSync(shortcut), original);
+
+    fs.renameSync(shortcut, legacy);
+    result = runShortcut({ execute });
+    assert.equal(result.process.exitCode, 0);
+    assert.ok(fs.existsSync(shortcut));
+    assert.deepEqual(fs.readFileSync(legacy), original);
+    result = runShortcut({ execute, action: 'remove-shortcut' });
+    assert.equal(result.process.exitCode, 0);
+    assert.equal(fs.existsSync(shortcut), false);
+    assert.deepEqual(fs.readFileSync(legacy), original);
   } finally {
     fs.rmSync(desktop, { recursive: true, force: true });
   }

@@ -1,4 +1,4 @@
-# Claude Desktop Manager
+# Claude Instance Manager
 
 A Windows launcher for opening Claude Desktop with separate data directories.
 Use the desktop interface or the `cim` command.
@@ -49,6 +49,8 @@ cim create-shortcut
 The shortcut points to this project and its installed Electron dependency, so
 keep the project directory in place. If a different shortcut with the same
 name already exists, rename or remove it before running the command.
+An existing shortcut from an earlier version is renamed when it belongs to
+this launcher; unrelated shortcuts are left untouched.
 
 To remove the shortcut without deleting the app or instances:
 

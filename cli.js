@@ -107,7 +107,7 @@ yargs(hideBin(process.argv))
   })
 
   // Default behavior (No subcommands passed) -> Open GUI
-  .command('$0', 'Open the Manager Desktop GUI', {}, (argv) => {
+  .command('$0', 'Open Claude Instance Manager', {}, (argv) => {
     // Prevent opening GUI if --help or --version flags were passed
     if (argv.help || argv.version) return;
 
@@ -145,33 +145,59 @@ function manageShortcut(action) {
     if (-not $desktop -or -not (Test-Path -LiteralPath $desktop -PathType Container)) {
       throw 'Could not find the current user''s Desktop folder.'
     }
-    $shortcutPath = Join-Path $desktop 'Claude Desktop Manager.lnk'
-    $arguments = '"' + $env:CLAUDE_MANAGER_MAIN + '"'
+    $shortcutPath = Join-Path $desktop 'Claude Instance Manager.lnk'
+    $legacyPath = Join-Path $desktop 'Claude Desktop Manager.lnk'
+    $arguments = '"' + $env:CLAUDE_INSTANCE_MANAGER_MAIN + '"'
     $shell = New-Object -ComObject WScript.Shell
-    if (Test-Path -LiteralPath $shortcutPath) {
-      $existing = $shell.CreateShortcut($shortcutPath)
-      if ($existing.TargetPath -eq $env:CLAUDE_MANAGER_ELECTRON -and
-          $existing.Arguments -eq $arguments -and
-          $existing.WorkingDirectory -eq $env:CLAUDE_MANAGER_DIRECTORY) {
-        if ($env:CLAUDE_MANAGER_SHORTCUT_ACTION -eq 'remove') {
-          Remove-Item -LiteralPath $shortcutPath
-          Write-Output "Removed shortcut: $shortcutPath"
-        } else {
-          Write-Output "Shortcut already exists: $shortcutPath"
-        }
-        exit 0
-      }
-      throw "A different shortcut exists at $shortcutPath. It was not changed."
+    function Test-ManagerShortcut($file) {
+      $existing = $shell.CreateShortcut($file)
+      return ($existing.TargetPath -eq $env:CLAUDE_INSTANCE_MANAGER_ELECTRON -and
+              $existing.Arguments -eq $arguments -and
+              $existing.WorkingDirectory -eq $env:CLAUDE_INSTANCE_MANAGER_DIRECTORY)
     }
-    if ($env:CLAUDE_MANAGER_SHORTCUT_ACTION -eq 'remove') {
-      Write-Output "Shortcut not found: $shortcutPath"
+
+    if (Test-Path -LiteralPath $shortcutPath) {
+      if (-not (Test-ManagerShortcut $shortcutPath)) {
+        throw "A different shortcut exists at $shortcutPath. It was not changed."
+      }
+    }
+    $legacyOwned = (Test-Path -LiteralPath $legacyPath) -and (Test-ManagerShortcut $legacyPath)
+    if ($env:CLAUDE_INSTANCE_MANAGER_SHORTCUT_ACTION -eq 'remove') {
+      $removed = $false
+      foreach ($file in @($shortcutPath, $legacyPath)) {
+        if ((Test-Path -LiteralPath $file) -and (Test-ManagerShortcut $file)) {
+          Remove-Item -LiteralPath $file
+          Write-Output "Removed shortcut: $file"
+          $removed = $true
+        }
+      }
+      if (-not $removed) { Write-Output "Shortcut not found: $shortcutPath" }
+      if ((Test-Path -LiteralPath $legacyPath) -and -not $legacyOwned) {
+        Write-Output 'A different legacy shortcut was not changed.'
+      }
+      exit 0
+    }
+    if (Test-Path -LiteralPath $shortcutPath) {
+      if ($legacyOwned) {
+        Remove-Item -LiteralPath $legacyPath
+        Write-Output 'Removed the previous launcher shortcut.'
+      }
+      Write-Output "Shortcut already exists: $shortcutPath"
+      exit 0
+    }
+    if ($legacyOwned) {
+      Move-Item -LiteralPath $legacyPath -Destination $shortcutPath
+      $shortcut = $shell.CreateShortcut($shortcutPath)
+      $shortcut.Description = 'Open Claude Instance Manager'
+      $shortcut.Save()
+      Write-Output "Updated shortcut: $shortcutPath"
       exit 0
     }
     $shortcut = $shell.CreateShortcut($shortcutPath)
-    $shortcut.TargetPath = $env:CLAUDE_MANAGER_ELECTRON
+    $shortcut.TargetPath = $env:CLAUDE_INSTANCE_MANAGER_ELECTRON
     $shortcut.Arguments = $arguments
-    $shortcut.WorkingDirectory = $env:CLAUDE_MANAGER_DIRECTORY
-    $shortcut.Description = 'Open Claude Desktop Manager'
+    $shortcut.WorkingDirectory = $env:CLAUDE_INSTANCE_MANAGER_DIRECTORY
+    $shortcut.Description = 'Open Claude Instance Manager'
     $shortcut.Save()
     Write-Output "Created shortcut: $shortcutPath"
   `;
@@ -182,10 +208,10 @@ function manageShortcut(action) {
       windowsHide: true,
       env: {
         ...process.env,
-        CLAUDE_MANAGER_ELECTRON: electron,
-        CLAUDE_MANAGER_MAIN: path.join(__dirname, 'main.js'),
-        CLAUDE_MANAGER_DIRECTORY: __dirname,
-        CLAUDE_MANAGER_SHORTCUT_ACTION: action
+        CLAUDE_INSTANCE_MANAGER_ELECTRON: electron,
+        CLAUDE_INSTANCE_MANAGER_MAIN: path.join(__dirname, 'main.js'),
+        CLAUDE_INSTANCE_MANAGER_DIRECTORY: __dirname,
+        CLAUDE_INSTANCE_MANAGER_SHORTCUT_ACTION: action
       }
     });
     console.log(output.trim());
