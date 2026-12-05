@@ -1,0 +1,17 @@
+{
+  "name": "claude-desktop-manager",
+  "version": "1.0.0",
+  "description": "Manage and launch multiple native Claude Desktop instances",
+  "main": "main.js",
+  "bin": {
+    "claude-manager": "./cli.js"
+  },
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "electron": "^45.6.1",
+    "yargs": "^17.7.2"
+  }
+}

@@ -1,0 +1,21 @@
+node_modules/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Logs and generated output
+*.log
+coverage/
+dist/
+out/
+release/
+
+# OS-generated files
+.DS_Store
+Thumbs.db

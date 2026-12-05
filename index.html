@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Claude Desktop Manager</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #242824;
+      background: #f7f5f0;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 0; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .app { max-width: 1050px; margin: auto; padding: 32px 38px 48px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 15px; font-weight: 700; letter-spacing: -.02em; }
+    .brand-mark { display: grid; place-items: center; width: 37px; height: 37px; border-radius: 12px; background: #cf795f; color: white; font-size: 23px; }
+    .header-actions { display: flex; align-items: center; gap: 20px; }
+    .privacy { font-size: 11px; font-weight: 700; letter-spacing: .08em; color: #68756c; text-transform: uppercase; }
+    .privacy::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: #78a187; }
+    .add-button { padding: 11px 16px; border: 0; border-radius: 9px; background: #cc765b; color: white; font-size: 12px; font-weight: 700; }
+    .add-button:hover { background: #b9654b; }
+    .shortcut-hint { margin-left: 8px; padding: 3px 5px; border-radius: 4px; background: rgba(255, 255, 255, .18); font: inherit; font-size: 10px; }
+    .hero { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin: 42px 0 24px; }
+    .eyebrow { margin: 0 0 10px; color: #b66a52; font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 0; font-family: Georgia, serif; font-size: clamp(32px, 5vw, 40px); font-weight: 400; letter-spacing: -.045em; line-height: 1.1; }
+    .subtitle { margin: 10px 0 0; color: #777b74; font-size: 14px; line-height: 1.6; }
+    .install-state { flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 9px 13px; border: 1px solid #e6e5df; border-radius: 99px; background: #fff; color: #68736b; font-size: 12px; font-weight: 600; }
+    .dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: #b9bcb7; }
+    .dot.online { background: #70a887; box-shadow: 0 0 0 3px #e6f2e9; }
+    .dot.error { background: #cf795f; }
+    .dot.loading { width: 10px; height: 10px; border: 2px solid #e6d3ca; border-top-color: #b66a52; background: transparent; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .dot.loading { animation: none; } }
+    h2 { margin: 0; font-size: 18px; letter-spacing: -.03em; }
+    .workspace { display: grid; grid-template-columns: 230px minmax(0, 1fr); min-height: 380px; overflow: hidden; border: 1px solid #e9e7e0; border-radius: 16px; background: #fff; box-shadow: 0 4px 18px rgba(48, 46, 39, .025); }
+    .sidebar { display: flex; flex-direction: column; min-width: 0; padding: 22px 14px; border-right: 1px solid #e9e7e0; background: #f0eee8; }
+    .sidebar-heading { padding: 0 8px; }
+    .sidebar-heading h2 { font-size: 13px; }
+    .sidebar-summary { margin: 6px 0 16px; color: #898d85; font-size: 11px; }
+    .sidebar-summary strong { font-weight: 600; }
+    .refresh-note { margin: auto 8px 0; padding-top: 18px; color: #9a9d96; font-size: 11px; }
+    .list { display: flex; flex-direction: column; gap: 4px; }
+    .instance-row { display: flex; align-items: center; gap: 10px; min-width: 0; width: 100%; padding: 9px; border: 0; border-radius: 10px; background: transparent; color: #575d56; text-align: left; }
+    .instance-row:hover { background: #eae8e1; }
+    .instance-row.is-selected { background: #fff; color: #242824; box-shadow: 0 2px 8px rgba(48, 46, 39, .04); }
+    .avatar { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 10px; background: #f6e8df; color: #b65f43; font-size: 14px; font-weight: 700; }
+    .instance-row:nth-child(3n+2) .avatar { color: #698575; background: #e7f0e9; }
+    .instance-row:nth-child(3n) .avatar { color: #7d719b; background: #eeeaf5; }
+    .instance-name { overflow: hidden; min-width: 0; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
+    .instance-detail { min-width: 0; padding: 36px 40px; }
+    .detail-header { display: flex; align-items: center; gap: 17px; min-width: 0; }
+    .detail-header .avatar { width: 58px; height: 58px; border-radius: 17px; font-size: 23px; }
+    .detail-name { min-width: 0; }
+    .detail-name h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: Georgia, serif; font-size: 32px; font-weight: 400; }
+    .detail-body { margin-top: 32px; border-top: 1px solid #efede8; }
+    .detail-body h3 { margin: 22px 0 10px; font-size: 12px; }
+    .detail-row { display: flex; justify-content: space-between; gap: 20px; padding: 13px 0; border-bottom: 1px solid #efede8; color: #898d85; font-size: 12px; }
+    .detail-row strong { color: #575d56; text-align: right; font-weight: 600; }
+    .usage-metric { padding: 10px 0; }
+    .usage-metric-header { display: flex; justify-content: space-between; gap: 20px; margin-bottom: 8px; color: #898d85; font-size: 12px; }
+    .usage-metric-header strong { color: #575d56; font-weight: 600; }
+    .usage-bar { display: block; width: 100%; height: 8px; border: 0; border-radius: 99px; appearance: none; }
+    .usage-bar::-webkit-progress-bar { border-radius: 99px; background: #f0eee8; }
+    .usage-bar::-webkit-progress-value { border-radius: 99px; background: #cc765b; }
+    .usage-reset { margin: 7px 0 0; color: #898d85; font-size: 11px; line-height: 1.5; }
+    .usage-note { color: #898d85; font-size: 11px; line-height: 1.5; }
+    .status { display: flex; align-items: center; gap: 7px; margin-top: 20px; color: #8a8e87; font-size: 12px; }
+    .status.is-running { color: #5c8a6c; }
+    .instance-row .status { margin: 0 0 0 auto; font-size: 0; }
+    .detail-header .status { margin-top: 8px; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 24px; }
+    .open { padding: 8px 13px; border: 0; border-radius: 8px; background: #282d29; color: white; font-size: 12px; font-weight: 700; }
+    .open:hover { background: #414b43; }
+    .hide { padding: 8px; border: 0; background: transparent; color: #9a9c96; font-size: 12px; }
+    .hide:hover { color: #a75947; }
+    .delete { padding: 8px; border: 0; background: transparent; color: #b86956; font-size: 12px; }
+    .delete:hover { color: #8d392c; }
+    button:disabled { cursor: wait; opacity: .5; }
+    .new-dialog { width: min(440px, calc(100% - 40px)); padding: 28px; border: 1px solid #e9e7e0; border-radius: 18px; background: #fff; color: #242824; box-shadow: 0 20px 70px rgba(37, 39, 34, .18); }
+    .new-dialog::backdrop { background: rgba(36, 40, 36, .44); }
+    .new-dialog h2 { font-family: Georgia, serif; font-size: 26px; font-weight: 400; }
+    .dialog-description { margin: 10px 0 22px; color: #777b74; font-size: 13px; line-height: 1.5; }
+    .add-form label { display: block; margin-bottom: 8px; font-size: 12px; font-weight: 700; }
+    input { width: 100%; min-width: 0; padding: 11px 13px; border: 1px solid #e4e3dc; border-radius: 9px; outline: none; background: #fff; color: #242824; font-size: 13px; }
+    input:focus { border-color: #cf795f; box-shadow: 0 0 0 3px #f7e9e2; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
+    .cancel-button { padding: 11px 16px; border: 1px solid #e4e3dc; border-radius: 9px; background: #fff; color: #68736b; font-size: 12px; font-weight: 700; }
+    .cancel-button:hover { background: #f7f5f0; }
+    .message { margin: 12px 0 0; color: #a85441; font-size: 12px; line-height: 1.5; }
+    .footer { margin: 24px 0 0; color: #a1a39d; font-size: 11px; line-height: 1.6; }
+    button:focus-visible { outline: 3px solid #dfaa97; outline-offset: 3px; }
+    @media (max-width: 700px) {
+      .app { padding: 24px 22px 40px; }
+      .hero { margin-top: 32px; }
+      .workspace { grid-template-columns: 190px minmax(0, 1fr); }
+      .instance-detail { padding: 28px 24px; }
+      .privacy { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">✳</span> Claude Manager</div>
+      <div class="header-actions">
+        <div class="privacy">Stored locally</div>
+        <button class="add-button" id="newInstanceButton" type="button" aria-keyshortcuts="Control+N">+ New Instance <kbd class="shortcut-hint" aria-hidden="true">Ctrl N</kbd></button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Your workspace</p>
+        <h1>Your instances.</h1>
+        <p class="subtitle">Choose an instance to open and manage.</p>
+      </div>
+      <div class="install-state"><span class="dot" id="installDot"></span><span id="installState">Checking Claude…</span></div>
+    </section>
+
+    <section class="workspace" aria-label="Instances">
+      <aside class="sidebar" aria-labelledby="instancesTitle">
+        <div class="sidebar-heading">
+          <h2 id="instancesTitle">Your instances</h2>
+          <p class="sidebar-summary"><strong id="instanceCount">—</strong> instances · <strong id="runningCount">—</strong> running</p>
+        </div>
+        <div class="list" id="list"></div>
+        <span class="refresh-note" id="refreshNote">Status refreshes automatically</span>
+      </aside>
+      <section class="instance-detail" id="instanceDetail" aria-label="Selected instance"></section>
+    </section>
+
+    <dialog class="new-dialog" id="newInstanceDialog" aria-labelledby="newInstanceTitle" aria-describedby="newInstanceDescription">
+      <h2 id="newInstanceTitle">New instance</h2>
+      <p class="dialog-description" id="newInstanceDescription">Give this instance a name. You'll sign in when you open it.</p>
+      <form class="add-form" id="addForm">
+        <label for="accInput">Instance name</label>
+        <input id="accInput" aria-describedby="formMessage" placeholder="e.g. Work, Personal, Creative" autocomplete="off" autofocus>
+        <p class="message" id="formMessage" role="status" hidden></p>
+        <div class="dialog-actions">
+          <button class="cancel-button" id="cancelInstanceButton" type="button">Cancel</button>
+          <button class="add-button" type="submit">Create instance</button>
+        </div>
+      </form>
+    </dialog>
+
+    <p class="message" id="stateMessage" role="status" hidden></p>
+    <p class="footer">The default instance uses your existing Claude Desktop data. Hiding an instance only removes it from this list; it does not delete its data or stop Claude.</p>
+  </main>
+  <script>
+    const list = document.getElementById('list');
+    const detail = document.getElementById('instanceDetail');
+    const input = document.getElementById('accInput');
+    const newInstanceDialog = document.getElementById('newInstanceDialog');
+    const newInstanceButton = document.getElementById('newInstanceButton');
+    const formMessage = document.getElementById('formMessage');
+    const stateMessage = document.getElementById('stateMessage');
+    const instanceId = name => name.trim().replace(/\s+/g, '_');
+    const key = id => id.toLowerCase();
+    let savedInstances = [];
+    let hiddenInstances = [];
+    let state = null;
+    let refreshing = false;
+    let initialLoading = true;
+    let storageWarning = '';
+    let operationWarning = '';
+    let instanceRevision = 0;
+    let selectedInstance = null;
+    const deletingInstances = new Set();
+
+    function showMessage(element, message) {
+      element.textContent = message;
+      element.hidden = !message;
+    }
+
+    try {
+      savedInstances = JSON.parse(localStorage.getItem('claude_profiles') || '["Personal", "Work"]');
+      hiddenInstances = JSON.parse(localStorage.getItem('claude_hidden_profiles') || '[]');
+      if (!Array.isArray(savedInstances) || !savedInstances.every(name => typeof name === 'string') ||
+          !Array.isArray(hiddenInstances) || !hiddenInstances.every(name => typeof name === 'string')) {
+        throw new Error('Invalid saved instance list.');
+      }
+    } catch (error) {
+      console.error('Could not read saved instances:', error);
+      savedInstances = [];
+      hiddenInstances = [];
+      storageWarning = 'Could not read saved instance names. Existing instance folders will still be shown.';
+      showMessage(stateMessage, storageWarning);
+    }
+
+    function visibleInstances() {
+      const instances = new Map();
+      for (const name of savedInstances) {
+        const id = instanceId(name);
+        if (!hiddenInstances.includes(key(id))) instances.set(key(id), { name, id, exists: false });
+      }
+      for (const instance of state ? state.instances : []) {
+        if (!hiddenInstances.includes(key(instance.id))) instances.set(key(instance.id), { ...instance, exists: true });
+      }
+      return [...instances.values()];
+    }
+
+    function save() {
+      try {
+        localStorage.setItem('claude_profiles', JSON.stringify(savedInstances));
+        localStorage.setItem('claude_hidden_profiles', JSON.stringify(hiddenInstances));
+      } catch (error) {
+        console.error('Could not save instances:', error);
+        storageWarning = 'Could not save instance names. Changes may not persist.';
+        showMessage(stateMessage, storageWarning);
+      }
+    }
+
+    function updateStatus(status, running) {
+      status.className = `status${!initialLoading && running ? ' is-running' : ''}`;
+      const dot = document.createElement('span');
+      dot.className = `dot${initialLoading ? ' loading' : running ? ' online' : ''}`;
+      const label = initialLoading ? 'Checking status…' : !state || !state.running ? 'Status unavailable' : running ? 'Running' : 'Not running';
+      status.replaceChildren(dot, document.createTextNode(label));
+    }
+
+    async function deleteInstance(entry) {
+      const id = key(entry.id);
+      if (deletingInstances.has(id)) return;
+      deletingInstances.add(id);
+      operationWarning = '';
+      render();
+      let result;
+      try {
+        result = await window.claudeManager.deleteInstance(entry.id);
+        if (result === 'deleted') {
+          savedInstances = savedInstances.filter(instance => key(instanceId(instance)) !== id);
+          hiddenInstances = hiddenInstances.filter(instance => instance !== id);
+          if (state) state.instances = state.instances.filter(instance => key(instance.id) !== id);
+          save();
+        }
+        if (result !== 'cancelled') instanceRevision++;
+      } catch (error) {
+        console.error('Could not delete instance:', error);
+        operationWarning = 'Could not delete the instance. Check the launcher logs for details.';
+        showMessage(stateMessage, operationWarning);
+        instanceRevision++;
+      } finally {
+        deletingInstances.delete(id);
+        render();
+        if (result !== 'cancelled') refresh();
+      }
+    }
+
+    function render() {
+      const instances = visibleInstances();
+      const focusedKey = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.instanceKey;
+      const focusedAction = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.detailAction;
+      const focusedDetailKey = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.detailInstanceKey;
+      list.replaceChildren();
+      detail.replaceChildren();
+      const knownStatus = !initialLoading && state && state.running;
+      const entries = [{ name: 'Default', isDefault: true }, ...instances.map(instance => ({ ...instance, isDefault: false }))];
+      const selected = entries.find(entry => entry.isDefault ? selectedInstance === null : key(entry.id) === selectedInstance) || entries[0];
+      if (selected.isDefault) selectedInstance = null;
+      let runningCount = 0;
+      let focusedRow;
+
+      for (const entry of entries) {
+        const running = knownStatus && (entry.isDefault ? state.running.defaultRunning : state.running.instances.includes(key(entry.id)));
+        if (running) runningCount++;
+        const row = document.createElement('button');
+        row.className = `instance-row${entry === selected ? ' is-selected' : ''}`;
+        row.dataset.instanceKey = entry.isDefault ? '' : key(entry.id);
+        row.setAttribute('aria-pressed', String(entry === selected));
+        row.addEventListener('click', () => {
+          selectedInstance = entry.isDefault ? null : key(entry.id);
+          render();
+        });
+        if (focusedKey !== undefined && focusedKey === row.dataset.instanceKey) focusedRow = row;
+        const avatar = document.createElement('div');
+        avatar.className = 'avatar';
+        avatar.textContent = entry.isDefault ? '✳' : entry.name.charAt(0).toUpperCase();
+        avatar.setAttribute('aria-hidden', 'true');
+        const name = document.createElement('span');
+        name.className = 'instance-name';
+        name.textContent = entry.name;
+        const status = document.createElement('span');
+        updateStatus(status, running);
+        row.append(avatar, name, status);
+        list.append(row);
+      }
+
+      const running = knownStatus && (selected.isDefault ? state.running.defaultRunning : state.running.instances.includes(key(selected.id)));
+      const header = document.createElement('div');
+      header.className = 'detail-header';
+      const avatar = document.createElement('div');
+      avatar.className = 'avatar';
+      avatar.textContent = selected.isDefault ? '✳' : selected.name.charAt(0).toUpperCase();
+      avatar.setAttribute('aria-hidden', 'true');
+      const nameBlock = document.createElement('div');
+      nameBlock.className = 'detail-name';
+      const name = document.createElement('h2');
+      name.textContent = selected.name;
+      const status = document.createElement('div');
+      updateStatus(status, running);
+      nameBlock.append(name, status);
+      header.append(avatar, nameBlock);
+
+      const body = document.createElement('div');
+      body.className = 'detail-body';
+      const heading = document.createElement('h3');
+      heading.textContent = 'Instance details';
+      const typeRow = document.createElement('div');
+      typeRow.className = 'detail-row';
+      const typeLabel = document.createElement('span');
+      typeLabel.textContent = 'Type';
+      const typeValue = document.createElement('strong');
+      typeValue.textContent = selected.isDefault ? 'Existing Claude Desktop instance' : 'Separate instance';
+      typeRow.append(typeLabel, typeValue);
+      const dataRow = document.createElement('div');
+      dataRow.className = 'detail-row';
+      const dataLabel = document.createElement('span');
+      dataLabel.textContent = 'Data';
+      const dataValue = document.createElement('strong');
+      dataValue.textContent = selected.isDefault ? 'Existing Claude Desktop data' : selected.exists ? 'Separate data directory' : 'Created when opened';
+      dataRow.append(dataLabel, dataValue);
+      body.append(heading, typeRow, dataRow);
+
+      const usageHeading = document.createElement('h3');
+      usageHeading.textContent = 'Last recorded usage';
+      body.append(usageHeading);
+      const usage = state && state.usage && (selected.isDefault
+        ? state.usage.default
+        : state.usage.managed.find(entry => entry.id === key(selected.id)));
+      const usageNote = document.createElement('p');
+      usageNote.className = 'usage-note';
+      if (usage && usage.error) {
+        usageNote.textContent = 'Could not read local usage history. Check the launcher logs.';
+      } else if (!usage || !usage.history) {
+        usageNote.textContent = 'No local usage history found for this instance.';
+      } else {
+        for (const [label, value] of Object.entries(usage.history.metrics)) {
+          const row = document.createElement('div');
+          row.className = 'usage-metric';
+          const rowHeader = document.createElement('div');
+          rowHeader.className = 'usage-metric-header';
+          const metric = document.createElement('span');
+          metric.textContent = label;
+          const percent = document.createElement('strong');
+          percent.textContent = `${value}%`;
+          rowHeader.append(metric, percent);
+          const bar = document.createElement('progress');
+          bar.className = 'usage-bar';
+          bar.max = 100;
+          bar.value = Math.min(value, 100);
+          bar.setAttribute('aria-label', `${label} usage`);
+          bar.setAttribute('aria-valuetext', `${value}% used`);
+          row.append(rowHeader, bar);
+          const reset = usage.history.resets && usage.history.resets[label];
+          const resetNote = document.createElement('p');
+          resetNote.className = 'usage-reset';
+          resetNote.textContent = reset
+            ? `Cached reset: ${new Date(reset.resetAt).toLocaleString()} · cached ${new Date(reset.cachedAt).toLocaleString()}`
+            : usage.history.resetError ? 'Could not read cached reset time.' : 'Reset time unavailable in local cache.';
+          row.append(resetNote);
+          body.append(row);
+        }
+        usageNote.textContent = `Recorded ${new Date(usage.history.recordedAt).toLocaleString()}. This may reflect a previously signed-in account. Cached reset times may be stale.`;
+      }
+      body.append(usageNote);
+
+      const actions = document.createElement('div');
+      actions.className = 'actions';
+      const deleting = !selected.isDefault && deletingInstances.has(key(selected.id));
+      const selectedKey = selected.isDefault ? '' : key(selected.id);
+      const open = document.createElement('button');
+      open.className = 'open';
+      open.dataset.detailAction = 'open';
+      open.dataset.detailInstanceKey = selectedKey;
+      open.textContent = 'Open Claude ↗';
+      open.disabled = deleting;
+      open.addEventListener('click', () => {
+        window.claudeManager.launch(selected.isDefault ? null : selected.id);
+        setTimeout(refresh, 1500);
+      });
+      actions.append(open);
+      if (!selected.isDefault) {
+        const hide = document.createElement('button');
+        hide.className = 'hide';
+        hide.dataset.detailAction = 'hide';
+        hide.dataset.detailInstanceKey = selectedKey;
+        hide.textContent = 'Hide';
+        hide.disabled = deleting;
+        hide.setAttribute('aria-label', `Hide ${selected.name}`);
+        hide.title = 'Hide from this list without deleting data or stopping Claude';
+        hide.addEventListener('click', () => {
+          savedInstances = savedInstances.filter(instance => key(instanceId(instance)) !== key(selected.id));
+          hiddenInstances.push(key(selected.id));
+          save();
+          render();
+        });
+        actions.append(hide);
+        if (selected.exists) {
+          const remove = document.createElement('button');
+          remove.className = 'delete';
+          remove.dataset.detailAction = 'delete';
+          remove.dataset.detailInstanceKey = selectedKey;
+          remove.textContent = deleting ? 'Deleting…' : 'Delete';
+          remove.disabled = deleting;
+          remove.setAttribute('aria-label', `Delete ${selected.name}`);
+          remove.title = 'Permanently delete this instance and its data';
+          remove.addEventListener('click', () => deleteInstance(selected));
+          actions.append(remove);
+        }
+      }
+      detail.append(header, body, actions);
+      document.getElementById('instanceCount').textContent = entries.length;
+      document.getElementById('runningCount').textContent = knownStatus ? runningCount : '—';
+      document.getElementById('installState').textContent = !state ? initialLoading ? 'Checking Claude…' : 'Claude status unavailable' : state.installed ? 'Claude installed' : 'Claude not found';
+      document.getElementById('installDot').className = `dot${!state ? '' : state.installed ? ' online' : ' error'}`;
+      list.setAttribute('aria-busy', String(initialLoading));
+      detail.setAttribute('aria-busy', String(initialLoading));
+      document.getElementById('refreshNote').textContent = initialLoading ? 'Checking statuses…' : 'Status refreshes automatically';
+      if (focusedRow) focusedRow.focus({ preventScroll: true });
+      if (focusedAction && focusedDetailKey === selectedKey) {
+        const button = [...actions.querySelectorAll('button')].find(item => item.dataset.detailAction === focusedAction);
+        if (button && !button.disabled) button.focus({ preventScroll: true });
+      }
+    }
+
+    async function refresh() {
+      if (refreshing) return;
+      refreshing = true;
+      const revision = instanceRevision;
+      let stale = false;
+      let needsRender = initialLoading;
+      try {
+        const nextState = await window.claudeManager.getInstanceState();
+        if (revision !== instanceRevision) {
+          stale = true;
+        } else {
+          if (JSON.stringify(state) !== JSON.stringify(nextState)) needsRender = true;
+          state = nextState;
+          const statusWarning = state.installed && !state.running ? 'Running status is unavailable. Check Windows permissions and PowerShell.' : '';
+          showMessage(stateMessage, [storageWarning, operationWarning, statusWarning].filter(Boolean).join(' '));
+        }
+      } catch (error) {
+        if (revision !== instanceRevision) {
+          stale = true;
+        } else {
+          console.error('Could not load instances:', error);
+          if (state && state.running) {
+            state = { ...state, running: null };
+            needsRender = true;
+          }
+          showMessage(stateMessage, 'Could not load local instances. Check the launcher logs for details.');
+        }
+      } finally {
+        refreshing = false;
+        initialLoading = false;
+        if (needsRender) render();
+        if (stale) refresh();
+      }
+    }
+
+    newInstanceButton.addEventListener('click', () => newInstanceDialog.showModal());
+    document.addEventListener('keydown', event => {
+      if (event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey && !event.isComposing && event.key.toLowerCase() === 'n') {
+        event.preventDefault();
+        if (!event.repeat && !newInstanceDialog.open) newInstanceDialog.showModal();
+      }
+    });
+    document.getElementById('cancelInstanceButton').addEventListener('click', () => newInstanceDialog.close());
+    newInstanceDialog.addEventListener('close', () => {
+      if (newInstanceDialog.open) return;
+      input.value = '';
+      showMessage(formMessage, '');
+      newInstanceButton.focus();
+    });
+
+    document.getElementById('addForm').addEventListener('submit', event => {
+      event.preventDefault();
+      const name = input.value.trim();
+      if (!name || /[<>:"/\\|?*\x00-\x1f]/.test(name) || name.endsWith('.')) {
+        showMessage(formMessage, 'Enter an instance name without Windows-invalid characters.');
+        return;
+      }
+      const hidden = (state ? state.instances : []).find(instance =>
+        hiddenInstances.includes(key(instance.id)) &&
+        (key(instance.id) === key(instanceId(name)) || instance.name.toLowerCase() === name.toLowerCase())
+      );
+      const id = hidden ? hidden.id : instanceId(name);
+      if (visibleInstances().some(instance => key(instance.id) === key(id))) {
+        showMessage(formMessage, 'An instance with this name already exists.');
+        return;
+      }
+      hiddenInstances = hiddenInstances.filter(instance => instance !== key(id));
+      if (!hidden) savedInstances.push(name);
+      selectedInstance = key(id);
+      save();
+      input.value = '';
+      showMessage(formMessage, '');
+      newInstanceDialog.close();
+      render();
+    });
+
+    render();
+    refresh();
+    setInterval(refresh, 10000);
+  </script>
+</body>
+</html>
