@@ -1,6 +1,6 @@
 {
   "name": "claude-instance-manager",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Manage and launch multiple native Claude Desktop instances",
   "main": "main.js",
   "bin": {

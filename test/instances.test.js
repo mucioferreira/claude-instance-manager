@@ -44,6 +44,25 @@ test('reports unavailable process details rather than claiming instances are sto
   assert.throws(() => runningInstances([{ ExecutablePath: 'C:\\claude.exe', CommandLine: 'claude.exe --user-data-dir' }], 'C:\\claude.exe', 'C:\\data'), /could not be determined/);
 });
 
+test('wipe status checks all Claude executable paths and rejects relative data directories', () => {
+  const root = 'C:\\Users\\Test\\AppData\\Roaming';
+  const processes = [{
+    ExecutablePath: 'C:\\Other\\Claude.exe',
+    CommandLine: `Claude.exe --user-data-dir="${root}\\Claude-Profile-Work"`
+  }];
+  assert.deepEqual(runningInstances(processes, null, root, { allExecutables: true }).instances, ['work']);
+  processes[0].CommandLine = `Claude.exe --user-data-dir="${root}\\Claude-Profile-Work\\nested"`;
+  assert.deepEqual(runningInstances(processes, null, root, { allExecutables: true }).instances, ['work']);
+  assert.deepEqual(runningInstances(processes, null, root, {
+    allExecutables: true,
+    resolveInstancePath: () => 'C:\\outside'
+  }).instances, ['work']);
+  assert.throws(() => runningInstances([{
+    ExecutablePath: 'C:\\Other\\Claude.exe',
+    CommandLine: 'Claude.exe --user-data-dir=relative'
+  }], null, root, { allExecutables: true }), /relative data directory/);
+});
+
 test('launches the existing default without a custom data directory', () => {
   const handlers = {};
   const launches = [];

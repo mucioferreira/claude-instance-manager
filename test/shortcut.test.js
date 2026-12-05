@@ -21,7 +21,7 @@ function runShortcut({ platform = 'win32', electronExists = true, failure, actio
   };
   const sandbox = {
     require: id => id === 'electron' ? electron : id === 'fs' ? { existsSync: () => electronExists } :
-      id === 'child_process' ? childProcess : require(id),
+      id === 'child_process' ? childProcess : id === './instances' || id === './wipe' ? {} : require(id),
     process,
     console: { log: message => logs.push(message), error: message => errors.push(message) },
     __dirname: path.resolve(__dirname, '..')

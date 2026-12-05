@@ -6,6 +6,9 @@ const path = require('path');
 const fs = require('fs');
 const yargs = require('yargs/yargs');
 const { hideBin } = require('yargs/helpers');
+const readline = require('readline/promises');
+const { getAllRunningManagedInstances } = require('./instances');
+const { wipeInstances } = require('./wipe');
 
 const appData = process.env.APPDATA;
 
@@ -98,6 +101,13 @@ yargs(hideBin(process.argv))
     }
   })
 
+  .command('wipe-instances', 'Permanently delete stopped managed instance data', {}, () => {
+    return runWipe().catch(error => {
+      console.error(`Error: Could not wipe instances: ${error.message}`);
+      process.exitCode = 1;
+    });
+  })
+
   .command('create-shortcut', 'Create a desktop shortcut for the manager', {}, () => {
     manageShortcut('create');
   })
@@ -125,6 +135,31 @@ yargs(hideBin(process.argv))
   .help('h')
   .alias('h', 'help')
   .parse();
+
+async function runWipe() {
+  if (process.platform !== 'win32') throw new Error('Wiping instances is only supported on Windows.');
+  if (!process.stdin.isTTY || !process.stdout.isTTY) {
+    throw new Error('An interactive terminal is required to confirm the wipe.');
+  }
+  if (!process.env.LOCALAPPDATA || !path.isAbsolute(process.env.LOCALAPPDATA)) {
+    throw new Error('The Windows local application data directory is unavailable.');
+  }
+  await wipeInstances(appData, {
+    localAppData: process.env.LOCALAPPDATA,
+    checkRunning: () => getAllRunningManagedInstances(appData),
+    log: message => console.log(message),
+    confirm: async instances => {
+      console.log(`These instance directories will be permanently deleted: ${instances.join(', ')}`);
+      console.log('The Default instance will not be touched. Running instances are skipped.');
+      const prompt = readline.createInterface({ input: process.stdin, output: process.stdout });
+      try {
+        return (await prompt.question('Type DELETE to confirm: ')) === 'DELETE';
+      } finally {
+        prompt.close();
+      }
+    }
+  });
+}
 
 function manageShortcut(action) {
   if (process.platform !== 'win32') {

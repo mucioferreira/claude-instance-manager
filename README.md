@@ -94,12 +94,21 @@ cim open Work
 cim open "My Account"
 cim list
 cim delete Work
+cim wipe-instances
 cim --help
 ```
 
 `open` creates the instance directory if necessary. `list` shows existing
 instance directories. **`delete` permanently removes the named instance
 directory and its data.**
+
+**`wipe-instances` permanently deletes all stopped managed instance directories**,
+including hidden ones, after you type `DELETE` in an interactive terminal. It
+skips running instances and protects the Default instance, including Default
+data linked into a managed folder. It stops if running status cannot be checked;
+some folders may already have been deleted if an error occurs. Close instances
+before wiping to avoid a concurrent launch. Launcher-saved names may remain
+visible after their data is deleted.
 
 ## Instance storage
 
