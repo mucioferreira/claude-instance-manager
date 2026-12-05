@@ -5,6 +5,8 @@ const fs = require('fs');
 const { listInstances, getRunningInstances } = require('./instances');
 const { readUsageHistory } = require('./usage');
 
+app.setName('claude-desktop-manager');
+
 
 function getClaudePath() {
   const localAppData = process.env.LOCALAPPDATA || '';

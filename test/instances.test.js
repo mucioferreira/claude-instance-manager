@@ -48,8 +48,9 @@ test('launches the existing default without a custom data directory', () => {
   const handlers = {};
   const launches = [];
   const errors = [];
+  const appNames = [];
   const electron = {
-    app: { whenReady: () => ({ then: () => {} }), on: () => {} },
+    app: { setName: name => appNames.push(name), whenReady: () => ({ then: () => {} }), on: () => {} },
     BrowserWindow: function () {},
     dialog: { showErrorBox: (_title, message) => errors.push(message) },
     ipcMain: { on: (name, handler) => { handlers[name] = handler; }, handle: () => {} }
@@ -72,6 +73,7 @@ test('launches the existing default without a custom data directory', () => {
     console
   };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8'), sandbox);
+  assert.deepEqual(appNames, ['claude-desktop-manager']);
   handlers['launch-claude']({}, null);
   handlers['launch-claude']({}, 'Work__Team');
   handlers['launch-claude']({}, '..\\outside');
@@ -102,7 +104,7 @@ test('confirms before deleting a managed instance and rejects invalid targets', 
     }
   };
   const electron = {
-    app: { whenReady: () => ({ then: () => {} }), on: () => {} },
+    app: { setName: () => {}, whenReady: () => ({ then: () => {} }), on: () => {} },
     BrowserWindow: { fromWebContents: () => null },
     dialog: {
       showErrorBox: (_title, message) => errors.push(message),
@@ -154,7 +156,7 @@ test('maps packaged default and managed usage to their own local data directorie
   const packageDir = path.join(localAppData, 'Packages');
   const executable = path.join(packageDir, 'Claude_mock', 'app', 'claude.exe');
   const electron = {
-    app: { whenReady: () => ({ then: () => {} }), on: () => {} },
+    app: { setName: () => {}, whenReady: () => ({ then: () => {} }), on: () => {} },
     BrowserWindow: function () {},
     dialog: {},
     ipcMain: { on: () => {}, handle: (name, handler) => { handlers[name] = handler; } }

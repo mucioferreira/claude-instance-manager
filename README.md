@@ -1,7 +1,7 @@
 # Claude Desktop Manager
 
 A Windows launcher for opening Claude Desktop with separate data directories.
-Use the desktop interface or the `claude-manager` command.
+Use the desktop interface or the `cim` command.
 
 ## Requirements
 
@@ -11,14 +11,21 @@ Use the desktop interface or the `claude-manager` command.
 
 ## Installation
 
-Open a terminal in the project directory and run:
+Once published to npm, install globally with:
+
+```powershell
+npm install -g claude-instance-manager
+```
+
+To install from a project checkout instead, open a terminal in the project
+directory and run:
 
 ```powershell
 npm install
 npm link
 ```
 
-`npm link` makes `claude-manager` available globally for the active Node.js
+`npm link` makes `cim` available globally for the active Node.js
 installation. Keep the project directory in place: the command links to it.
 If the command is not found, make sure npm's global binary directory is on
 your `PATH`, or run the commands below with `node .\cli.js` instead.
@@ -28,7 +35,7 @@ your `PATH`, or run the commands below with `node .\cli.js` instead.
 Open the desktop launcher:
 
 ```powershell
-claude-manager
+cim
 ```
 
 You can also start it from the project directory with `npm start`.
@@ -36,7 +43,7 @@ You can also start it from the project directory with `npm start`.
 To create a desktop shortcut to the launcher, run:
 
 ```powershell
-claude-manager create-shortcut
+cim create-shortcut
 ```
 
 The shortcut points to this project and its installed Electron dependency, so
@@ -46,7 +53,7 @@ name already exists, rename or remove it before running the command.
 To remove the shortcut without deleting the app or instances:
 
 ```powershell
-claude-manager remove-shortcut
+cim remove-shortcut
 ```
 
 Only the shortcut pointing to this project is removed. If you have moved the
@@ -81,11 +88,11 @@ or requests usage from the internet.
 Command-line options:
 
 ```powershell
-claude-manager open Work
-claude-manager open "My Account"
-claude-manager list
-claude-manager delete Work
-claude-manager --help
+cim open Work
+cim open "My Account"
+cim list
+cim delete Work
+cim --help
 ```
 
 `open` creates the instance directory if necessary. `list` shows existing

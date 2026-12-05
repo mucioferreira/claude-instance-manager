@@ -62,7 +62,7 @@ function getInstances() {
 }
 
 yargs(hideBin(process.argv))
-  .scriptName('claude-manager')
+  .scriptName('cim')
   .usage('$0 [command] [options]')
   
   // Command: List all accounts

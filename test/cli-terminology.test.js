@@ -20,6 +20,7 @@ test('CLI describes existing and missing instances without changing their data p
     assert.match(run('list'), /Work/);
     assert.match(run('delete', 'Missing'), /Instance "Missing" not found/);
     assert.match(run('--help'), /Claude instances/);
+    assert.match(run('--help'), /cim \[command\] \[options\]/);
     assert.ok(fs.existsSync(instanceDir));
   } finally {
     fs.rmSync(appData, { recursive: true, force: true });
